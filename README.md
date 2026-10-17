@@ -47,6 +47,7 @@ The system integrates data preprocessing, model training, prediction, and visual
 - Scikit-learn
 - SQLite
 - Streamlit
+- Plotly
 
 ---
 
