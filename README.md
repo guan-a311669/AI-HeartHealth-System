@@ -90,6 +90,14 @@ The Random Forest model achieved the highest classification accuracy, while the 
 
 ---
 
+## 🔒 Privacy
+
+- 訪客輸入的姓名與健康資料只保留在自己的瀏覽階段（session），不寫入共用檔案，重新整理後即清除。
+- 本機若需保留紀錄，啟動前設定環境變數 `HEART_PERSIST=1`；公開部署請勿啟用。
+- 本專案為研究展示，不提供醫療診斷。
+
+---
+
 ## 💼 Business Value
 
 This project demonstrates how AI and machine learning can support healthcare professionals by transforming clinical data into meaningful cardiovascular risk predictions.
@@ -106,4 +114,4 @@ This project demonstrates how AI and machine learning can support healthcare pro
 
 **Shan-Wei Chang**
 
-AI Data Analyst | Healthcare Analytics | Python | SQL | Power BI
+Frontend Development | AI Applications | System Integration
