@@ -18,6 +18,7 @@ AI 智慧心血管疾病風險預測與健康管理系統
 from pathlib import Path
 from datetime import datetime, date, time
 import json
+import os
 import sqlite3
 
 import joblib
@@ -49,6 +50,11 @@ INSIGHTS_DIR = REPORTS_DIR / "dashboard_insights"
 MODEL_COMPARISON_PATH = REPORTS_DIR / "model_comparison.csv"
 USER_PREDICTION_PATH = REPORTS_DIR / "user_prediction_result.csv"
 HEALTH_LOG_PATH = REPORTS_DIR / "health_management_logs.csv"
+
+# 隱私保護：預設只把訪客資料放在各自的 session，避免公開網站上的訪客互相看到。
+# 只有在自己電腦上使用時，才設定環境變數 HEART_PERSIST=1 來寫入檔案。
+PERSIST_USER_DATA = os.environ.get("HEART_PERSIST") == "1"
+PRIVATE_PATHS = {USER_PREDICTION_PATH, HEALTH_LOG_PATH}
 
 FEATURE_COLUMNS = [
     "age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
@@ -378,7 +384,16 @@ def load_csv(path: Path) -> pd.DataFrame:
     return pd.DataFrame()
 
 
+def append_private_row(path: Path, row_df: pd.DataFrame) -> None:
+    """把一筆訪客資料加到目前這位訪客自己的 session。"""
+    key = f"private_{path.name}"
+    old_df = st.session_state.get(key, pd.DataFrame())
+    st.session_state[key] = pd.concat([old_df, row_df], ignore_index=True)
+
+
 def load_dynamic_csv(path: Path) -> pd.DataFrame:
+    if path in PRIVATE_PATHS and not PERSIST_USER_DATA:
+        return st.session_state.get(f"private_{path.name}", pd.DataFrame())
     if path.exists():
         return pd.read_csv(path)
     return pd.DataFrame()
@@ -600,6 +615,10 @@ def save_prediction(record_datetime: str, user_name: str, input_data: dict,
 
     row_df = pd.DataFrame([row])
 
+    if not PERSIST_USER_DATA:
+        append_private_row(USER_PREDICTION_PATH, row_df)
+        return record_id
+
     if USER_PREDICTION_PATH.exists():
         old_df = pd.read_csv(USER_PREDICTION_PATH)
         new_df = pd.concat([old_df, row_df], ignore_index=True)
@@ -633,6 +652,10 @@ def save_health_log(record_datetime: str, user_name: str, log_data: dict) -> str
     }
 
     row_df = pd.DataFrame([row])
+
+    if not PERSIST_USER_DATA:
+        append_private_row(HEALTH_LOG_PATH, row_df)
+        return log_id
 
     if HEALTH_LOG_PATH.exists():
         old_df = pd.read_csv(HEALTH_LOG_PATH)
